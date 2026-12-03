@@ -1,0 +1,11 @@
+# CODEOWNERS — FourBis
+#
+# El equipo @FourBis/leads (Jeremias y Patricio) es dueño de todo el código.
+# GitHub les pide revisión automáticamente en cada PR, y el ruleset de la
+# organización exige su aprobación para mergear a master/main.
+#
+# Para asignar dueños por carpeta, agrega líneas más abajo; la última regla
+# que coincide con un archivo es la que manda. Ejemplo:
+#   /docs/    @FourBis/devs
+
+*    @FourBis/leads
