@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "relay"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
