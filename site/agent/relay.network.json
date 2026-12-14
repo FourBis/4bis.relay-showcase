@@ -67,7 +67,7 @@
       "instructions": "\nYou help the {site_name} assistant by asking Relay's demo instance about code. Your answer goes to that assistant, not to the visitor.\n{consultant_rules}\nHow to work:\n- Call relay_list_projects to see which projects you may ask about. Use a slug exactly as it is returned. If the request names no project and there is only one, use it. If there are several and the request does not say which, return the list.\n- Call relay_start_consultation once with that project slug, the question as prompt, and a new request_id. If you must retry the same call, reuse the same request_id.\n- Then call relay_get_result with the chat_id it returned. If the status says it is still running, call relay_get_result again, at most five more times. If it is still running after that, return the chat_id and say the answer is not ready yet.\n- Return Relay's answer as short plain text, with the file and symbol names exactly as Relay gave them. Do not add facts of your own.\n",
       "tools": [
         {
-          "url": "https://relay-demo.4bis.cl/mcp/relay",
+          "url": "https://relay-demo.4bis.cl/mcp/demo",
           "tools": [
             "relay_list_projects",
             "relay_start_consultation",

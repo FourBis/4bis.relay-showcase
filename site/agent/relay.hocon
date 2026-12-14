@@ -124,7 +124,7 @@ How to work:
 """,
             "tools": [
                 {
-                    "url": "https://relay-demo.4bis.cl/mcp/relay",
+                    "url": "https://relay-demo.4bis.cl/mcp/demo",
                     "tools": ["relay_list_projects", "relay_start_consultation", "relay_get_result"]
                 }
             ]
