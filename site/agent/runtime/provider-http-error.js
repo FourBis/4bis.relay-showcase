@@ -43,9 +43,11 @@ export class ProviderHttpError extends Error {
    * :param status: The HTTP status of the reply.
    * :param text: The reply's body as text.
    * :param baseUrl: The router's base URL, which names the provider.
+   * :param key: The visitor's key, removed from the reply if the provider repeats it.
    * :return: The error, with a message that says what happened and what to do.
    */
-  static fromReply(status, text, baseUrl) {
+  static fromReply(status, text, baseUrl, key = "") {
+    text = key ? String(text || "").split(key).join("[key removed]") : String(text || "");
     const host = ProviderHttpError.hostOf(baseUrl);
     const provider = host ? `The AI provider at ${host}` : "The AI provider";
     let message = `${provider} ${ProviderHttpError.whatHappened(status)} (HTTP ${status}).`;

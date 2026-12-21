@@ -1,4 +1,5 @@
 // mcp.js — an MCP (Model Context Protocol) client.
+// Changed by agentic-web. See README.md in this folder for what changed.
 //
 // Lets a browser-run agent call a HOSTED MCP server over JSON-RPC 2.0 / HTTP
 // (protocol 2025-06-18): initialize -> notifications/initialized -> tools/list ->
@@ -35,7 +36,8 @@ export class McpClient {
       };
       if (this.sessionId) headers["Mcp-Session-Id"] = this.sessionId;
 
-      const resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body) });
+      // The peer policy saw only this.url, so a redirect fails instead of reaching another origin.
+      const resp = await fetch(this.url, { method: "POST", headers, body: JSON.stringify(body), redirect: "error" });
       const sid = resp.headers.get("Mcp-Session-Id");
       if (sid) this.sessionId = sid;
       if (notification) { this.trace?.end(span, { status: "ok", notification: true }); return null; }

@@ -97,6 +97,87 @@ export function consumeAgentBudget(composition, now = Date.now()) {
   return null;
 }
 
+// What the visitor reads when a message's 90 seconds run out before its agents finish.
+export const OUT_OF_TIME = "The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.";
+
+// The message's deadline as a signal for its model calls, on this site and in partner
+// networks. It aborts when the agents' 90 seconds are up, so a model call still running
+// stops there and a later one fails at once. The time the visitor spends on a dialog is
+// theirs: Engine.askVisitor pauses the clock while one is open, moves the deadline on by
+// as long, and resumes it.
+export class DeadlineClock {
+  constructor(composition) {
+    this.composition = composition;
+    this.controller = new AbortController();
+    this.signal = this.controller.signal;
+    this.timer = null;
+    this.ended = false;
+    this.resume();
+  }
+
+  // Run the clock to the deadline, or abort the signal if the deadline has passed.
+  resume() {
+    this.pause();
+    if (this.ended || this.signal.aborted) return;
+    const left = this.composition.deadline - Date.now();
+    if (left > 0) this.timer = setTimeout(() => this.resume(), left);
+    else this.controller.abort(new DOMException(OUT_OF_TIME, "TimeoutError"));
+  }
+
+  // Stop the clock, as while the visitor has a dialog open.
+  pause() {
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  // The message is done. Stop for good, so no timer outlives it.
+  end() {
+    this.ended = true;
+    this.pause();
+  }
+}
+
+// Run one model call within the message's deadline. Its signal aborts at the deadline,
+// together with steering's for the top front agent, and a call that would start after
+// the deadline fails at once. A call stopped at the deadline fails with the reason,
+// whatever error its client gives for an aborted request. Both runners call their model
+// through this; the LangChain runner gets it as helpers.runInterruptibleModelCall.
+export function runModelCallInTime(composition, turnControl, invoke) {
+  const deadline = composition?.clock?.signal;
+  if (!deadline) return runInterruptibleModelCall(turnControl, invoke);
+  return runInterruptibleModelCall(turnControl, async (steering) => {
+    deadline.throwIfAborted();
+    const either = steering ? eitherSignal(steering, deadline) : null;
+    try {
+      return await invoke(either ? either.signal : deadline);
+    } catch (error) {
+      throw deadline.aborted ? deadline.reason : error;
+    } finally {
+      either?.release();
+    }
+  });
+}
+
+// A signal that aborts when either of two does, with that one's reason, and a function
+// that stops it following them once the call is over. AbortSignal.any does the first,
+// but Safari has it only from 17.4, and iPhones that stop at iOS 16 never get it.
+function eitherSignal(a, b) {
+  const either = new AbortController();
+  const follow = () => either.abort(a.aborted ? a.reason : b.reason);
+  if (a.aborted || b.aborted) follow();
+  else {
+    a.addEventListener("abort", follow, { once: true });
+    b.addEventListener("abort", follow, { once: true });
+  }
+  return {
+    signal: either.signal,
+    release: () => {
+      a.removeEventListener("abort", follow);
+      b.removeEventListener("abort", follow);
+    },
+  };
+}
+
 // Rough per-1M-token prices [input, output] for cost estimates. Approximate.
 const PRICE = {
   "gpt-4o": [2.5, 10], "gpt-4o-mini": [0.15, 0.6],
@@ -657,7 +738,8 @@ export async function runAgent(ctx, agentName, userText, parentSpan, chain) {
   const raw = ctx.externalRunner
     ? await ctx.externalRunner(local, agentName, userText, parentSpan, chain, {
       buildToolTable, dispatchToolCall, executeToolCalls, schemaFor, argsToText,
-      applyPendingSteering, runInterruptibleModelCall,
+      applyPendingSteering,
+      runInterruptibleModelCall: (turnControl, invoke) => runModelCallInTime(ctx.composition, turnControl, invoke),
     })
     : await runAgentManual(local, agentName, userText, parentSpan, chain);
   const result = parseAgentResponse(raw, source);
@@ -701,12 +783,13 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
     const maxSteps = Math.min(spec.max_steps || network.config.max_steps || 12, ctx.maxSteps || Infinity);
 
     let finalText = "";
+    let answered = false;
     for (let step = 0; step < maxSteps; step++) {
       if (isTopFrontMan) {
         applyPendingSteering(ctx.turnControl, (text) => messages.push({ role: "user", content: text }));
       }
       const onContentDelta = isTopFrontMan ? (t) => ctx.onAnswerDelta?.(t) : undefined;
-      const attempt = await runInterruptibleModelCall(isTopFrontMan ? ctx.turnControl : null, (signal) =>
+      const attempt = await runModelCallInTime(ctx.composition, isTopFrontMan ? ctx.turnControl : null, (signal) =>
         llm.chat({ model, messages, tools: toolSchemas, origin, parentSpan: agentSpan, onContentDelta, signal }));
       if (attempt.interrupted) {
         step -= 1; // steering retries the same model step; it is not an agent step
@@ -719,6 +802,7 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       }
       if (res.toolCalls.length === 0) {
         finalText = res.content;
+        answered = true;
         break;
       }
       messages.push({ role: "assistant", content: res.content || null, tool_calls: res.toolCalls });
@@ -733,6 +817,11 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
         messages.push({ role: "tool", tool_call_id: result.id, name: result.name, content: result.content });
         trace.note("tool_result", { parent: agentSpan, origin, tool: result.name, preview: result.content.slice(0, 200), type: ChatMessageType.AGENT_TOOL_RESULT });
       }
+    }
+    // A model that called tools on every step never answered. Fail, so the caller does
+    // not take an empty answer for one.
+    if (!answered) {
+      throw new Error(`Agent ${agentName} used all ${maxSteps} of its steps on tool calls and gave no answer.`);
     }
 
     trace.end(agentSpan, { answerChars: finalText.length });

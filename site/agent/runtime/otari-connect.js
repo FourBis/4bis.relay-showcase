@@ -11,9 +11,10 @@ import { loadByokStore, saveTabByokSetup, upsertByokProfile } from "./byok.js";
 /**
  * Runs the "Connect with Otari" sign-in and saves the key it returns.
  *
- * start() sends the visitor to otari.ai with a PKCE challenge. When otari.ai sends them
- * back, finish() puts back the page address without the one-time code, checks the state
- * and the issuer, swaps the code for a key and saves it as this tab's setup.
+ * start() sends the visitor to the sign-in of their account's region (US or EU) with a
+ * PKCE challenge. When Otari sends them back, finish() puts back the page address without
+ * the one-time code, checks the state and that region's issuer, swaps the code for a key
+ * at that region and saves it as this tab's setup.
  *
  * Only a tab that started a sign-in finishes one, so a page's own `code` parameter is
  * left alone.
@@ -30,19 +31,35 @@ export class OtariConnect {
   static EU_NAME = "Otari EU";
 
   /**
-   * Where the visitor signs in. otari.ai's reply names it as `iss`, which finish() checks.
+   * Otari's sign-in server for the US region, on its API host. Its reply names it as
+   * `iss`, which finish() checks.
    */
-  static ISSUER = "https://otari.ai";
+  static ISSUER = "https://api.otari.ai";
 
   /**
-   * The page that starts the sign-in. It sends the visitor on to otari.ai's consent screen.
+   * The page that starts a US sign-in. It sends the visitor on to otari.ai's consent screen.
    */
-  static AUTHORIZE_URL = "https://otari.ai/api/v1/oauth/apps/authorize";
+  static AUTHORIZE_URL = "https://api.otari.ai/api/v1/oauth/apps/authorize";
 
   /**
-   * The endpoint that swaps the one-time code for a key.
+   * The US endpoint that swaps the one-time code for a key.
    */
-  static TOKEN_URL = "https://otari.ai/api/v1/oauth/apps/token";
+  static TOKEN_URL = "https://api.otari.ai/api/v1/oauth/apps/token";
+
+  /**
+   * Otari's sign-in server for the EU region. A reply to an EU sign-in names it as `iss`.
+   */
+  static EU_ISSUER = "https://eu.api.otari.ai";
+
+  /**
+   * The page that starts an EU sign-in. It also sends the visitor on to otari.ai.
+   */
+  static EU_AUTHORIZE_URL = "https://eu.api.otari.ai/api/v1/oauth/apps/authorize";
+
+  /**
+   * The EU endpoint that swaps the one-time code for a key.
+   */
+  static EU_TOKEN_URL = "https://eu.api.otari.ai/api/v1/oauth/apps/token";
 
   /**
    * otari.ai's OpenAI-compatible API, where a key from its US region is used.
@@ -127,42 +144,68 @@ export class OtariConnect {
   }
 
   /**
-   * Handle a click on the Connect button: start the sign-in and report problems.
+   * Return the sign-in addresses of a region. An account belongs to one region, and each
+   * region signs in, names itself as issuer and swaps codes on its own host.
+   *
+   * :param region: "eu" for the EU region, anything else for the US region.
+   * :return: The region's issuer, sign-in page and token endpoint.
+   */
+  static signInFor(region) {
+    if (region === "eu") {
+      return {
+        issuer: OtariConnect.EU_ISSUER,
+        authorize: OtariConnect.EU_AUTHORIZE_URL,
+        token: OtariConnect.EU_TOKEN_URL,
+      };
+    }
+    return {
+      issuer: OtariConnect.ISSUER,
+      authorize: OtariConnect.AUTHORIZE_URL,
+      token: OtariConnect.TOKEN_URL,
+    };
+  }
+
+  /**
+   * Handle a click on a Connect button: start the sign-in and report problems.
    *
    * :param report: Shows a message in the settings panel. It takes the text and an
    *   optional style, "warn" for problems.
+   * :param region: The region of the visitor's account, "us" or "eu".
    * :return: A promise that settles once the browser starts leaving the page, or once a
    *   problem is reported.
    */
-  static async connect(report) {
+  static async connect(report, region) {
     if (!OtariConnect.isAvailable()) {
       report("Connect with Otari needs this page to be open in its own tab over https.", "warn");
       return;
     }
     try {
       report("Opening Otari...");
-      await OtariConnect.start();
+      await OtariConnect.start(region);
     } catch (error) {
       report(`Could not start the Otari sign-in: ${error.message}`, "warn");
     }
   }
 
   /**
-   * Send the visitor to otari.ai to approve a key for this site.
+   * Send the visitor to the sign-in of their account's region to approve a key for this
+   * site.
    *
-   * Keeps the PKCE verifier, a random state and this page's address in this tab's session
-   * storage, so finish() can check the reply and put the address back. The verifier never
-   * goes in a URL. The site's client ID is its origin, and otari.ai sends the visitor back
-   * to this page's path.
+   * Keeps the region, the PKCE verifier, a random state and this page's address in this
+   * tab's session storage, so finish() can check the reply and put the address back. The
+   * verifier never goes in a URL. The site's client ID is its origin, and Otari sends the
+   * visitor back to this page's path.
    *
+   * :param region: "eu" for an account in the EU region, anything else for the US region.
    * :return: A promise that resolves once the browser starts leaving the page.
    * :raises Error: When this browser blocks session storage.
    */
-  static async start() {
+  static async start(region = "us") {
     const verifier = OtariConnect.randomText(32);
     const state = OtariConnect.randomText(16);
     const challenge = await OtariConnect.challengeFor(verifier);
     const pending = {
+      region: region === "eu" ? "eu" : "us",
       verifier,
       state,
       path: location.pathname,
@@ -175,7 +218,7 @@ export class OtariConnect {
     } catch {
       throw new Error("this browser blocks session storage for this site.");
     }
-    const url = new URL(OtariConnect.AUTHORIZE_URL);
+    const url = new URL(OtariConnect.signInFor(pending.region).authorize);
     url.searchParams.set("client_id", location.origin);
     url.searchParams.set("redirect_uri", location.origin + location.pathname);
     url.searchParams.set("response_type", "code");
@@ -220,8 +263,9 @@ export class OtariConnect {
     if (state !== pending.state) {
       return OtariConnect.failure("the reply did not match the sign-in this tab started");
     }
-    if (issuer !== OtariConnect.ISSUER) {
-      return OtariConnect.failure("the reply did not come from otari.ai");
+    // The reply must name the region the sign-in started in, not just any Otari host.
+    if (issuer !== OtariConnect.signInFor(pending.region).issuer) {
+      return OtariConnect.failure("the reply did not come from Otari");
     }
     if (expired) return OtariConnect.failure("it took more than 30 minutes");
     let key = "";
@@ -277,6 +321,7 @@ export class OtariConnect {
       if (typeof pending?.[field] !== "string") return null;
     }
     if (typeof pending.startedAt !== "number") return null;
+    if (pending.region !== "us" && pending.region !== "eu") return null;
     return pending;
   }
 
@@ -307,10 +352,12 @@ export class OtariConnect {
   }
 
   /**
-   * Swap the one-time code for a key in the visitor's otari.ai workspace.
+   * Swap the one-time code for a key in the visitor's otari.ai workspace, at the token
+   * endpoint of the region the sign-in started in.
    *
    * :param code: The code otari.ai added to the address.
-   * :param pending: The sign-in start() kept, with the verifier and the page's path.
+   * :param pending: The sign-in start() kept, with the region, the verifier and the page's
+   *   path.
    * :return: The new API key.
    * :raises Error: When otari.ai cannot be reached, refuses the code or sends no key.
    */
@@ -324,7 +371,7 @@ export class OtariConnect {
     });
     let response = null;
     try {
-      response = await fetch(OtariConnect.TOKEN_URL, {
+      response = await fetch(OtariConnect.signInFor(pending.region).token, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body,

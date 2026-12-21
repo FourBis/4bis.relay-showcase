@@ -10,7 +10,7 @@ import { LlmClient } from "./llm.js";
 import { ToolSandbox } from "./sandbox.js";
 import { TraceBus } from "./trace.js";
 import { fetchManifest, fetchText, resolveUrl, RemoteRegistry } from "./remote.js";
-import { runAgent, toolFailure } from "./runner.js";
+import { DeadlineClock, runAgent, toolFailure } from "./runner.js";
 import { McpClient } from "./mcp.js";
 import { fallbackModel, normalizeModelName } from "./model.js";
 import { interactionMessage } from "./cruse.js";
@@ -41,7 +41,7 @@ function sameRouter(left, right) {
 export async function isPublishedMockRouter(router, fetchImpl = fetch) {
   try {
     const url = new URL(router);
-    const response = await fetchImpl(`${url.origin}/agent-manifest.json`, { cache: "no-store" });
+    const response = await fetchImpl(`${url.origin}/agent-manifest.json`, { cache: "no-store", credentials: "omit" });
     if (!response.ok) return false;
     const manifest = await response.json();
     const declared = manifest?.llm_router || {};
@@ -161,15 +161,18 @@ export class Engine {
 
   // Ask the visitor something during a message: a consent card, the website-action
   // confirmation or the link prompt. The time one is open is the visitor's, not the
-  // agents': it moves the message's deadline on by as long. They are shown one at a
-  // time, in the order asked, so no time is counted twice.
+  // agents': it moves the message's deadline on by as long, and the deadline's clock
+  // stops meanwhile, so a model call that runs during it is not stopped for it. They are
+  // shown one at a time, in the order asked, so no time is counted twice.
   askVisitor(ask, composition = null) {
     const run = async () => {
       const shownAt = Date.now();
+      composition?.clock?.pause();
       try {
         return await ask();
       } finally {
         if (Number.isFinite(composition?.deadline)) composition.deadline += Date.now() - shownAt;
+        composition?.clock?.resume();
       }
     };
     const pending = this.consentTail.then(run, run);
@@ -294,7 +297,7 @@ export class Engine {
 
   async _loadPublishedLinks(base, networkName) {
     try {
-      const resp = await fetch(resolveUrl(base, "/links.json"), { cache: "no-store" });
+      const resp = await fetch(resolveUrl(base, "/links.json"), { cache: "no-store", credentials: "omit" });
       if (!resp.ok) return {};
       const doc = await resp.json();
       return doc?.networks?.[networkName] || {};
@@ -573,6 +576,17 @@ export class Engine {
     if (!this.top) await this.loadTop();
     const runSpan = this.trace.start("run", { origin: hostOf(this.top.base), input: userText, streamToken: _streamToken });
     _turnControl?.attach(this.trace, runSpan);
+    const composition = {
+      remoteCalls: 0,
+      peerCalls: new Map(),
+      maxRemoteCalls: 4,
+      maxCallsPerPeer: 1,
+      agentCalls: 0,
+      maxAgentCalls: 24,
+      deadline: Date.now() + 90_000,
+    };
+    // The message's model calls, here and in partner networks, stop at its deadline.
+    composition.clock = new DeadlineClock(composition);
     try {
       const ctx = this._makeCtx({
         network: this.top.network,
@@ -586,15 +600,7 @@ export class Engine {
         isTop: true,
         history: this.history,
         turnControl: _turnControl,
-        composition: {
-          remoteCalls: 0,
-          peerCalls: new Map(),
-          maxRemoteCalls: 4,
-          maxCallsPerPeer: 1,
-          agentCalls: 0,
-          maxAgentCalls: 24,
-          deadline: Date.now() + 90_000,
-        },
+        composition,
       });
       const message = interactionMessage(userText, interaction);
       const result = await runAgent(ctx, this.top.network.findFrontMan(), message, runSpan, ctx_chain(ctx, this.top));
@@ -618,6 +624,8 @@ export class Engine {
       _turnControl?.close();
       this.trace.fail(runSpan, err);
       throw err;
+    } finally {
+      composition.clock.end();
     }
   }
 }
