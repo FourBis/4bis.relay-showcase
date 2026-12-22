@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FourBis Relay assistant</title>
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="site.js"></script>
+    <style>
+      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>FourBis Relay assistant</h1>
+      <p>FourBis Relay is a self-hosted workspace where role-based AI agents read a team's repositories, answer questions about the code and review pull requests.
+        This page lets you try it: the assistant runs in your browser with your own model key, and questions about code go to a public demo instance of Relay that only holds open-source demo projects.</p>
+      <p><a href="../">Interactive tour</a> · <a href="https://github.com/FourBis/4bis.relay-showcase">Repository</a></p>
+    </header>
+    <main>
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask FourBis Relay</h2>
+        <p>Ask what Relay is, or ask Relay's own agents where something lives in the code of a demo project and how it works. Everything here is read-only.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Before the assistant contacts the Relay demo server for the first time, it asks you.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

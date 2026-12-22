@@ -1,0 +1,79 @@
+{
+  "brand": "FourBis Relay",
+  "networks": [
+    {
+      "name": "relay",
+      "front_man": "relay_guide",
+      "hocon": "./relay.network.json",
+      "description": "Ask about FourBis Relay, and ask Relay's own agents read-only questions about the code of its public demo projects.",
+      "tags": [
+        "agentified-website",
+        "developer-tools",
+        "code-review"
+      ],
+      "sample_queries": [
+        "What is FourBis Relay and what does it do?",
+        "Which projects can I ask Relay about in this demo?",
+        "In the demo project, where are pull request reviews started, and what checks run before a review is posted?",
+        "Open a pull request that fixes the README typo."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://relay-demo.4bis.cl"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents, page-local actions and the read-only MCP of the Relay demo instance."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "relay",
+    "front_man": "relay_guide",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1f3a5f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "relay",
+        "front_man": "relay_guide",
+        "aliases": [
+          "relay",
+          "relay_guide"
+        ],
+        "url": "relay"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_relay_overview"
+    ]
+  }
+}
