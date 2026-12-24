@@ -3,6 +3,8 @@
 // The page needs the mount markup from assistant-section.html.
 // This site has no irreversible action, so reviewDetails() needs no page object.
 
+import { RequestPath } from "./request-path.js";
+
 /**
  * Boots the browser runtime in the page's assistant section.
  *
@@ -24,6 +26,12 @@ export class AssistantMount {
   static DIALOGS = {};
 
   /**
+   * The names the consent card uses for this site's own partners, by host. For any MCP
+   * server the runtime only says "Destination service".
+   */
+  static PARTNERS = {"relay-demo.4bis.cl": "the Relay demo server"};
+
+  /**
    * Boot the runtime and report the result in the status line.
    *
    * :return: The runtime engine, or null when boot failed.
@@ -43,10 +51,14 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      AssistantMount.path = new RequestPath(booted.trace);
+      AssistantMount.wireQuestions();
       const needsKey = AssistantMount.needsKey(booted.engine);
+      // The stylesheet puts the model settings above the chat until there is a key.
+      document.querySelector("#agent-app").dataset.key = needsKey ? "missing" : "ready";
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        ? "To start, connect a model. Your key is saved in this browser and goes only to that provider."
+        : "Ready. Ask a question or pick one from the list.";
       if (!needsKey) {
         AssistantMount.greet();
       }
@@ -70,6 +82,27 @@ export class AssistantMount {
     return !engine.mockLLM
       && !engine.publisherFundedLLM
       && (!engine.byokKey || engine.byokKey === "demo");
+  }
+
+  /**
+   * Let each question under "Questions to try" fill the chat box. The visitor still sends
+   * it, since each message spends their own model credit.
+   */
+  static wireQuestions() {
+    document.querySelector("#assistant-questions").addEventListener("click", (event) => {
+      const question = event.target.closest("button");
+      const input = document.querySelector("#ns-input");
+      if (question && input && !input.disabled) {
+        input.value = question.textContent;
+        // On a wide screen the path and the chat fit together, so show both. On a narrow
+        // one the browser scrolls to the chat box.
+        const wide = window.matchMedia("(min-width: 901px)").matches;
+        input.focus({preventScroll: wide});
+        if (wide) {
+          document.querySelector("#request-path").scrollIntoView({block: "start"});
+        }
+      }
+    });
   }
 
   /**
@@ -136,9 +169,12 @@ export class AssistantMount {
   static async consent(info) {
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
-    const answer = AssistantMount.defaultConsent(info);
+    const partner = AssistantMount.PARTNERS[info.peerOrigin];
+    const answer = AssistantMount.defaultConsent(partner ? {...info, peerLabel: partner} : info);
+    AssistantMount.path?.handle({kind: "consent_card", phase: "start"});
     AssistantMount.focusConsentCard();
     const decision = await answer;
+    AssistantMount.path?.handle({kind: "consent_card", phase: "end"});
     // Answering the card removes its buttons, so focus may fall to the page body.
     AssistantMount.keepFocusInChat();
     return decision;
