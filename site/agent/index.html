@@ -4,34 +4,72 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>FourBis Relay assistant</title>
+    <meta name="description" content="Two AI agents run in your browser and ask a public Relay server how real code works. Read-only, with your own model key.">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assistant.css">
     <script type="module" src="site.js"></script>
-    <style>
-      body { margin: 0 auto; max-width: 1100px; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; }
-    </style>
   </head>
   <body>
-    <header>
-      <h1>FourBis Relay assistant</h1>
-      <p>FourBis Relay is a self-hosted workspace where role-based AI agents read a team's repositories, answer questions about the code and review pull requests.
-        This page lets you try it: the assistant runs in your browser with your own model key, and questions about code go to a public demo instance of Relay that only holds open-source demo projects.</p>
-      <p><a href="../">Interactive tour</a> · <a href="https://github.com/FourBis/4bis.relay-showcase">Repository</a></p>
+    <a class="skip" href="#assistant">Skip to the assistant</a>
+    <header class="site-header wrap">
+      <a class="brand" href="../" aria-label="FourBis Relay, product tour"><span class="mark" aria-hidden="true">r.</span><strong>relay</strong><span class="byline">by FourBis</span></a>
+      <nav aria-label="Main">
+        <a href="../">Product tour</a>
+        <a href="https://github.com/FourBis/4bis.relay-showcase">Source code</a>
+      </nav>
     </header>
-    <main>
+    <main class="wrap">
+      <div class="intro">
+        <h1>Ask Relay how real code works</h1>
+        <p>FourBis Relay is a self-hosted workspace where AI agents read a team's repositories, answer questions about the code and review pull requests. Here you can try the asking part. Two agents run in your browser with your own model key, and code questions go to a public Relay server that only holds open-source demo projects.</p>
+      </div>
+
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask FourBis Relay</h2>
-        <p>Ask what Relay is, or ask Relay's own agents where something lives in the code of a demo project and how it works. Everything here is read-only.</p>
-        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Before the assistant contacts the Relay demo server for the first time, it asks you.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <div class="assistant-panels">
-            <div data-ns-slot="chat"></div>
-            <div data-ns-slot="agents"></div>
+        <div id="request-path" class="path" role="group" aria-labelledby="path-heading">
+          <h3 id="path-heading">Where your question goes</h3>
+          <div class="path-zones">
+            <div class="path-zone">
+              <p class="path-place">In this browser tab</p>
+              <ol>
+                <li id="path-you" data-state="idle"><strong>You</strong><span>Ask in plain language</span><em id="path-you-state"></em></li>
+                <li id="path-guide" data-state="idle"><strong>Guide</strong><span>Explains Relay from this page</span><em id="path-guide-state"></em></li>
+                <li id="path-consultant" data-state="idle"><strong>Code consultant</strong><span>Takes code questions to Relay</span><em id="path-consultant-state"></em></li>
+              </ol>
+            </div>
+            <div class="path-zone path-zone-server">
+              <p class="path-place">On the Relay demo server, only if you allow it</p>
+              <ol start="4">
+                <li id="path-server" data-state="idle"><strong>Relay</strong><span>Its own agents read the code and change nothing</span><em id="path-server-state"></em></li>
+              </ol>
+            </div>
           </div>
-          <div data-ns-slot="settings"></div>
         </div>
+        <div id="agent-app" data-key="unknown">
+          <div data-ns-slot="header"></div>
+          <div data-ns-slot="settings"></div>
+          <div data-ns-slot="chat"></div>
+          <aside class="assistant-side">
+            <div id="assistant-questions" class="questions" role="group" aria-labelledby="questions-heading">
+              <h3 id="questions-heading">Questions to try</h3>
+              <button type="button">What is FourBis Relay and what does it do?</button>
+              <p>Answered in this tab.</p>
+              <button type="button">Which projects can I ask Relay about in this demo?</button>
+              <button type="button">In the demo project, where are pull request reviews started, and what checks run before a review is posted?</button>
+              <p>These two go to the Relay server.</p>
+              <button type="button">Open a pull request that fixes the README typo.</button>
+              <p>It should refuse: this demo is read-only.</p>
+            </div>
+            <div data-ns-slot="agents"></div>
+          </aside>
+        </div>
+        <p class="assistant-note">Your messages and this page's data go to the model provider you choose. Before the assistant contacts the Relay demo server for the first time, it asks you.</p>
       </section>
     </main>
+    <footer class="site-footer wrap">
+      <p>FourBis Relay is open source under the MIT license. The agents on this page run on the <a href="https://github.com/cognizant-ai-labs/agentic-web">open agentic web</a> runtime.</p>
+      <p>Public files: <a href="agent-manifest.json">agent manifest</a> and <a href="relay.network.json">agent network</a>.</p>
+    </footer>
   </body>
 </html>

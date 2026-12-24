@@ -1,33 +1,109 @@
-/* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
-.assistant { margin-top: 48px; }
+/* The page of the FourBis Relay assistant. Colors and type match ../styles.css. */
+:root {
+  color-scheme: light;
+  --paper: #f4f4ed; --ink: #192820; --muted: #59675d; --line: #d1d8ce; --green: #087c59;
+  --dark: #0e1713; --mint: #a9efcb; --amber: #f3c26b;
+  --sans: "Segoe UI", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 var(--sans); }
+h1, h2, h3, p, ol { margin: 0; }
+a { color: inherit; text-underline-offset: 4px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #23bc83; outline-offset: 2px;
+}
+.wrap { width: min(1240px, calc(100% - 64px)); margin-inline: auto; }
+.skip { position: absolute; top: -100px; left: 1rem; padding: 12px; background: var(--ink); color: #fff; z-index: 10; }
+.skip:focus { top: 10px; }
+
+.site-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.mark { width: 40px; height: 42px; border: 1px solid #98a99b; border-radius: 10px; font: bold 1.8rem Georgia, serif; text-align: center; }
+.brand strong { font-size: 1.5rem; letter-spacing: -.08em; }
+.byline { margin-left: 6px; color: var(--muted); font-size: .8rem; }
+.site-header nav { display: flex; gap: 26px; font-size: .94rem; }
+
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: end; padding-block: 28px 0; }
+.intro h1 { font: 400 clamp(2.4rem, 4.6vw, 3.9rem)/1.04 Georgia, serif; letter-spacing: -.03em; text-wrap: balance; }
+.intro p { max-width: 62ch; color: var(--muted); }
+
+/* Where the question goes. request-path.js sets data-state on each stop. */
+.path { margin-top: 20px; scroll-margin-top: 12px; padding: 20px 28px; border-radius: 12px; background: var(--dark); color: #e3ede6; }
+.path h3 { font-size: 1.1rem; font-weight: 600; }
+.path-zones { display: grid; grid-template-columns: 3fr 1.25fr; gap: 0 28px; margin-top: 12px; }
+.path-zone { display: grid; grid-template-rows: auto 1fr; gap: 14px; }
+/* The dashed line is the edge of the browser tab: past it, the visitor is asked first. */
+.path-zone-server { padding-left: 28px; border-left: 2px dashed #56705f; }
+.path-place { color: #a4b7a9; font-size: .88rem; }
+.path ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 0; list-style: none; }
+.path li { position: relative; display: grid; align-content: start; padding: 28px 18px 0 0; }
+.path li::before { content: ""; position: absolute; top: 0; left: 0; width: 16px; height: 16px; border: 2px solid #6f8a79; border-radius: 50%; background: var(--dark); z-index: 1; }
+.path-zone:first-child li::after { content: ""; position: absolute; top: 7px; left: 16px; right: 0; height: 2px; background: #3b5145; }
+.path li strong { font-size: 1.05rem; font-weight: 600; }
+.path li span { color: #a4b7a9; font-size: .88rem; line-height: 1.45; }
+.path li em { min-height: 1.6em; margin-top: 4px; font-style: normal; font-size: .88rem; font-weight: 600; }
+.path li[data-state="active"]::before { border-color: var(--mint); background: var(--mint); box-shadow: 0 0 0 6px rgb(169 239 203 / 22%); animation: path-pulse 1.2s ease-in-out infinite; }
+.path li[data-state="active"] em, .path li[data-state="done"] em { color: var(--mint); }
+.path li[data-state="done"]::before { border-color: var(--mint); background: var(--mint); }
+.path li[data-state="done"]::after { background: var(--mint); }
+.path li[data-state="waiting"]::before { border-color: var(--mint); }
+.path li[data-state="asking"]::before, .path li[data-state="stopped"]::before, .path li[data-state="declined"]::before { border-color: var(--amber); }
+.path li[data-state="asking"] em, .path li[data-state="stopped"] em, .path li[data-state="declined"] em { color: var(--amber); }
+@keyframes path-pulse { 50% { box-shadow: 0 0 0 10px rgb(169 239 203 / 8%); } }
+
+.assistant { margin-top: 40px; }
+.assistant > h2 { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; }
+.assistant-note { max-width: 80ch; margin-top: 16px; color: var(--muted); font-size: .94rem; }
+.site-footer { margin-top: 56px; padding-block: 24px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: .94rem; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
    visitor's messages, Send, and the chat form and settings buttons) and on --ns-accent
    (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
-   --ns-accent also underlines the chat header. */
+   --ns-accent also underlines the chat header. The manifest's theme.primary is the same
+   green. */
 #agent-app {
-  --ns-font: system-ui, sans-serif;
+  --ns-font: var(--sans);
   --ns-bg: #ffffff;
-  --ns-fg: #1f2328;
-  --ns-primary: #2563eb;
-  --ns-accent: #2563eb;
-  --ns-border: #d0d7de;
+  --ns-fg: var(--ink);
+  --ns-primary: var(--green);
+  --ns-accent: var(--green);
+  --ns-border: var(--line);
   --ns-panelbg: #ffffff;
-  --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
-}
-
-.assistant-panels {
+  --ns-msgbg: #eef2ea;
+  --ns-muted: var(--muted);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-areas: "header header" "chat side" "settings side";
+  grid-template-rows: auto auto 1fr;
+  gap: 16px 20px;
+  margin-top: 20px;
 }
+/* Nobody can ask anything without a key, so until there is one the settings come first. */
+#agent-app[data-key="missing"] { grid-template-areas: "header header" "settings side" "chat side"; }
+#agent-app > [data-ns-slot="header"] { grid-area: header; }
+#agent-app > [data-ns-slot="chat"] { grid-area: chat; }
+#agent-app > [data-ns-slot="settings"] { grid-area: settings; }
+.assistant-side { grid-area: side; display: grid; align-content: start; gap: 20px; min-width: 0; }
+
+.questions { display: grid; gap: 8px; }
+.questions h3 { font-size: 1rem; font-weight: 600; }
+.questions p { margin-bottom: 8px; color: var(--muted); font-size: .88rem; }
+.questions button { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: .94rem; line-height: 1.4; text-align: left; cursor: pointer; }
+.questions button:hover { border-color: var(--green); }
 
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no
-   empty box. */
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 720px; }
+   empty box. The path and the chat fit one laptop screen together, so the visitor sees
+   the path light up while the agents work. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: clamp(480px, calc(100vh - 330px), 640px); }
+#agent-app.ns-composed-app[data-key="missing"] [data-ns-slot="chat"] { height: 480px; }
+/* The runtime sets its settings in 12px and its hints smaller still. */
+#agent-app .ns-settings { border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 14px; }
+#agent-app .ns-settings > summary { padding: 12px 16px; }
+#agent-app .ns-settings-body { gap: 10px; padding: 4px 16px 16px; }
+#agent-app .ns-settings-body :is(input:not([type="checkbox"], [type="radio"]), select) { padding: 8px 10px; background: #fff; font: inherit; }
+#agent-app .ns-settings-body button { padding: 9px 14px; font: inherit; font-weight: 600; }
+#agent-app .ns-key-providers small, #agent-app .ns-hint { font-size: 12.5px; }
 /* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
    --ns-bg, or bot replies lose their bubble. */
 #agent-app .ns-chat { background: var(--ns-bg); }
@@ -36,6 +112,7 @@
 #agent-app input[type="checkbox"],
 #agent-app input[type="radio"] { width: auto; }
 #agent-app .ns-header { flex-wrap: wrap; }
+#agent-app :is(input, select):focus-visible { outline-width: 2px; outline-offset: 0; }
 /* Site label rules add margins and bold text, and the inputs inside the labels inherit
    the weight. */
 #agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
@@ -87,9 +164,33 @@ body > dialog button { margin-right: 8px; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
+@media (max-width: 900px) {
+  .intro { grid-template-columns: 1fr; gap: 18px; }
+  #agent-app, #agent-app[data-key="missing"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  #agent-app { grid-template-areas: "header" "side" "chat" "settings"; }
+  #agent-app[data-key="missing"] { grid-template-areas: "header" "settings" "side" "chat"; }
+}
+
 @media (max-width: 760px) {
-  .assistant-panels { grid-template-columns: 1fr; }
+  .wrap { width: calc(100% - 32px); }
+  .byline { display: none; }
+  .site-header nav { gap: 16px; }
+  /* The path runs downwards, and the edge of the tab becomes a horizontal line. */
+  .path { padding: 20px; }
+  .path-zones { grid-template-columns: 1fr; gap: 20px 0; }
+  .path-zone-server { padding: 20px 0 0; border-left: 0; border-top: 2px dashed #56705f; }
+  .path ol { grid-auto-flow: row; }
+  .path li { padding: 0 0 18px 32px; }
+  .path li::before { top: 4px; }
+  .path-zone:first-child li::after { top: 20px; bottom: -4px; left: 7px; right: auto; width: 2px; height: auto; }
+  .path li:last-child { padding-bottom: 0; }
+  .path-zone:first-child li:last-child::after { display: none; }
+  .path li em { min-height: 0; margin-top: 0; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path li[data-state="active"]::before { animation: none; }
 }
