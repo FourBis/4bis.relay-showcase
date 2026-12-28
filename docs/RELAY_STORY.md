@@ -1,6 +1,12 @@
 # Relay: decisiones de ingeniería detrás de un workspace local
 
-*Relay reúne conversaciones, tareas y herramientas para trabajar sobre varios repositorios. La [demo estática](https://fourbis.github.io/4bis.relay-showcase/) ilustra la interfaz con datos ficticios; no ejecuta modelos ni se conecta a una instalación.*
+*Relay une cliente, oportunidad, proyecto, repositorio, PR y revisión, y pone a la IA a trabajar dentro de esa cadena. La [demo estática](https://fourbis.github.io/4bis.relay-showcase/) ilustra la interfaz con datos ficticios; no ejecuta modelos ni se conecta a una instalación.*
+
+## El problema de fondo
+
+En una empresa pequeña de software, la pregunta difícil no suele ser técnica: qué se le prometió a cada cliente, en qué va y quién lo está haciendo. La respuesta queda repartida entre el CRM, el tablero, GitHub y la memoria de cada persona. Agregar agentes de IA sin resolver eso solo produce más cambios que nadie sabe a quién pertenecen.
+
+Por eso el proyecto es la pieza central. Un proyecto puede vincularse a un cliente y a la oportunidad que le dio origen, tiene un repositorio y un tablero, y reúne las tareas, los PR y sus revisiones. Los vínculos comerciales son explícitos: Relay lee el CRM, no escribe en él, y no convierte una venta en trabajo sin que alguien lo decida. Las demás decisiones de este documento sirven a esa cadena.
 
 ## El problema de interacción
 
@@ -31,4 +37,4 @@ Relay busca hacer visible el estado del trabajo y mantener juntos contexto y her
 
 ---
 
-**English introduction:** Relay is an experimental local workspace for keeping repository conversations, tasks, and tools in view together. Its static demo uses fictional data and does not run AI or connect to a Relay instance. The engineering choices, evidence, and limits described above are documented in the linked architecture, workspace, persistent-task, validation, and security guides.
+**English introduction:** Relay is an experimental local workspace that connects client, opportunity, project, repository, PR, and review, with AI agents working inside that chain. Its static demo uses fictional data and does not run AI or connect to a Relay instance. The engineering choices, evidence, and limits described above are documented in the linked architecture, workspace, persistent-task, validation, and security guides.

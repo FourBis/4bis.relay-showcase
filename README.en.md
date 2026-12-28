@@ -1,89 +1,168 @@
 # FourBis Relay
 
-Conversation sharing, request recovery, optional external PR review, and
-personal MCP consultations were integrated into `develop` through
-[PR #42](https://github.com/FourBis/4bis.relay-showcase/pull/42), including
-[#41](https://github.com/FourBis/4bis.relay-showcase/pull/41). The integration CI
-failed; this branch prepares its correction. See the
-[validation status](docs/qa/ci-followup-2026-11-02.md) before treating it as
-verified functionality. The published demo uses synthetic data and does not
-validate the server or a connected installation.
-
 [Español](README.md) · **English** · [Interactive demo](https://fourbis.github.io/4bis.relay-showcase/) · [Setup](docs/SETUP.md)
 
-## Your team, repositories, and AI working on the same project
+## What you promised each client, and where it stands
 
-**From commercial follow-up to project execution, review, and documentation.**
+FourBis Relay brings the whole chain of a software company's work into one place:
 
-FourBis Relay is a local workspace that brings together clients, projects, people, and AI agents. Register a repository, configure the models and tools allowed to work on it, assign the team, and keep tasks connected to your GitHub workflow.
+```mermaid
+flowchart LR
+    Client["Client"] --> Opportunity["Opportunity"]
+    Opportunity -->|Explicit link| Project["Project"]
+    Project --> Repo["Repository and board"]
+    Repo --> PR["Pull request"]
+    PR --> Review["Commit review"]
+    Team["Team and permissions"] --> Project
+    AI["AI agents"] --> Repo
+```
 
-Behind the chat are a model catalog, a searchable code index, project memory, staged execution, and a task graph that can split work while it runs. Around them are conversations, files, diffs, tests, personal accounts, boards, commercial context, and usage. You can see what the system is doing and continue from the work already completed.
+It is designed for small software companies that serve several clients across several repositories at once. AI does part of the work inside that chain: it plans, writes code, reviews, and documents, always on a project you can link to its client.
 
-![Relay chat and task graph: dependencies, subdivided tasks, and progress](docs/images/workflow-graph.png)
+![Client, opportunity, and project linked in the CRM panel](docs/images/crm-projects.png)
 
-*Relay interface with a fictional scenario. The graph shows dependencies and states; a completed run, a completed task, and a verified result are shown separately.*
+*Actual panel with fictional company, contact, and opportunity data. CRM reading and links are simulated for this screenshot only. The interface is in Spanish.*
 
-The [public demo](https://fourbis.github.io/4bis.relay-showcase/) recreates part of the workflow in a browser: it does not call models or run tools. This repository also includes the server and workspace for local installation. Relay is experimental; the [validation evidence](docs/VALIDATION.md) describes what has been checked.
+| Link | What you can answer | Where you see it |
+|---|---|---|
+| **Client** | Who they are, what is under way, and whether it has been too long since you last talked. | **CRM** |
+| **Opportunity** | What is being sold, its stage, and what has no project yet. | **CRM → client** |
+| **Project** | Which client and which opportunity this work belongs to. | **CRM → client** |
+| **Repository** | What is on the board and how many issues and PRs remain open. | **CRM → client** and **Management** |
+| **Pull request** | Who is responsible for the change, which commit it is, and what its checks say. | **Projects → PR** |
+| **Review** | What was found in that commit, in which file, and on which line. | **Projects → PR** |
 
-## What is verified
+Today the client panel reaches the board and the counts of open issues and PRs. The detail of a PR and its review opens from **Projects → PR**. Relay reads the CRM without writing to it, and a person decides the links between client, opportunity, and project.
 
-| State | Evidence and scope |
-|---|---|
-| Implemented in public code | The [capability map](docs/CAPABILITY_MAP.md) links modules, conditions, and limits. Not every integration is configured by default. |
-| Integrated into `develop` | [PR #42](https://github.com/FourBis/4bis.relay-showcase/pull/42) integrated the extension and maintenance from [#41](https://github.com/FourBis/4bis.relay-showcase/pull/41). Integration CI failed; the [follow-up](docs/qa/ci-followup-2026-11-02.md) separates preparation, checks, and deployment. |
-| Demonstrated in the browser | The [October 26 review](docs/qa/showcase-verified-status-2026-10-26.md) checked the five scenarios in that version. This branch adds a sixth scenario, Models and inbox, with static review only; it has no new browser validation. All scenarios use synthetic data, without models, GitHub, or a backend. |
-| Available in an instance | This depends on the installed version, permissions, and configuration. This review does not establish a connected deployment or operational availability of external PR registration. |
+Relay is experimental and installs locally. The [public demo](https://fourbis.github.io/4bis.relay-showcase/) recreates part of the workflow in a browser with synthetic data: it does not call models or run tools. Before using it, check [what is verified](#what-is-verified).
+
+## Finished is not the same as fulfilled
+
+An AI tool can say “done” when the request is not resolved. Relay shows three things separately that are often confused:
+
+| State | What it means | What it does not mean |
+|---|---|---|
+| **Finished** | The run reached its end. | That it did what you asked. |
+| **Fulfilled** | The verifier compared the result with the request and considered it complete. | That the code builds or the tests pass. |
+| **Verified** | The project's checks ran on that exact commit. | That it is merged or deployed. |
+
+If the commit changes, the earlier evidence becomes historical. Publishing, merging, and deploying remain a person's decisions.
 
 ## Explore Relay
 
-[Models](#models-configurable-for-each-part-of-the-work) · [Indexing and context](#a-repository-the-agent-can-explore-with-context) · [Execution and graphs](#from-a-request-to-a-graph-that-can-change-as-work-progresses) · [Workspace](#a-workspace-for-working-with-results) · [GitHub](#a-task-with-its-own-branch-diff-and-pull-request) · [Team and CRM](#from-client-to-team-and-repository) · [Tools](#tools-skills-and-integrations) · [Usage](#see-activity-and-understand-usage) · [Architecture](#how-the-pieces-connect) · [First project](#get-your-first-project-working)
+[Client and team](#from-client-to-team-and-repository) · [Tasks and PRs](#a-task-with-its-own-branch-diff-and-pull-request) · [Review](#a-review-that-says-what-it-looked-at) · [Execution and graphs](#from-a-request-to-a-graph-that-can-change-as-work-progresses) · [Indexing and context](#a-repository-the-agent-can-explore-with-context) · [Models](#models-configurable-for-each-part-of-the-work) · [Workspace](#a-workspace-for-working-with-results) · [Tools](#tools-skills-and-integrations) · [Usage](#see-activity-and-understand-usage) · [Architecture](#how-the-pieces-connect) · [First project](#get-your-first-project-working)
 
 | What you need | What Relay offers |
 |---|---|
-| Choose how to use AI | Model catalog; configuration by role, project, and message; declared vision, context windows, and rates. |
+| Know what you owe each client | CRM read access, client/opportunity/project links, a notice for clients without recent contact, and access to their GitHub work. |
+| Coordinate people | Roles, explicit project assignments, and personal GitHub and Google/Gmail accounts. |
+| Continue a task | Persistent conversation, its own branch and worktree, message queue, and pause/resume controls. |
+| Review changes | Task diff, project checks, optional PR review, and evidence tied to the commit. |
+| Execute substantial work | Planning, tools, verification, documentation, dependencies, parallel work, and bounded task subdivision. |
 | Understand a repository | CBM indexing, symbols, callers/callees, snippets, search, and graph-derived diagrams. |
 | Keep context | History, run notes, compaction, searchable summaries, and approved facts. |
-| Execute substantial work | Planning, tools, verification, documentation, dependencies, parallel work, and bounded task subdivision. |
-| Continue a task | Persistent conversation, its own branch and worktree, message queue, and pause/resume controls. |
-| Review changes | Task diff, project checks, and commit-bound validation before publishing a PR. |
-| Coordinate people | Roles, explicit project assignments, and personal GitHub and Google/Gmail accounts. |
-| Keep commercial context | CRM read access, client/opportunity/project links, and access to related GitHub work. |
+| Choose how to use AI | Model catalog; configuration by role, project, and message; declared vision, context windows, and rates. |
 | Extend tools | Files, shell, SQL, Git, project skills, and configurable MCP servers. |
 | Observe the system | Running executions, reports, metrics, tokens, cache, estimated costs, logs, and manually started night runs. |
 
 The [capability map](docs/CAPABILITY_MAP.md) links these features to their implementation and documents their conditions and limits.
 
-## Models configurable for each part of the work
+## From client to team and repository
 
-Model selection is a configuration choice. In **Models**, you manage the catalog shown in selectors: the `provider:model` specification, display name, endpoint, credential or reference, enabled state, vision capability, context window, and input, output, and cache rates.
+The **CRM** module reads a snapshot from the configured CRM: companies, contacts, and opportunities. From there, you associate each project with its client and with the opportunity that started it, and reach its repository and board. Relay flags a client with a project after 14 days or more without a recorded email or meeting, and opportunities without a project are listed separately so they do not get lost.
 
-You can add an OpenAI-compatible endpoint from the catalog. The code also supports OpenAI, Anthropic, MiniMax, NVIDIA, and Ollama; each adapter requires its corresponding service, credentials, and dependencies. Verify compatibility against the endpoint you intend to use. **Test** makes a brief real request to the provider.
+**Management** shows GitHub Projects boards, their associated work, and projects awaiting a link. The board view is read-only; manual card moves happen in GitHub. Separately, a task can synchronize its issue state and Projects field only with a reviewed, enabled policy. Commercial context can help prioritize a technical conversation without reconstructing which client or project it belongs to.
 
-The base installation includes the SDK's OpenAI/MCP support. The native Anthropic adapter also requires its optional dependency, which is not included in that base installation.
+Links are stored in Relay, and the CRM remains the source of commercial data. Turning an opportunity into a task remains an explicit decision. Client health is built from available tracking and work signals; it does not prove billing, acceptance, or satisfaction.
 
-![Model catalog and capabilities in the actual interface](docs/images/models.png)
+### Visible and enforced permissions
 
-*Fictional catalog rendered by the real module. Example values are not provider prices or measurements.*
+![Team with roles and explicit project assignments](docs/images/team-access.png)
 
-### One model for each responsibility
-
-| Role | Work it performs |
+| Role | Scope |
 |---|---|
-| **Planner** | Analyzes the request and proposes steps or a breakdown. |
-| **Executor** | Uses project context and tools to do the work. |
-| **Verifier** | Checks the result against the request and returns a verdict and observations. |
-| **Documenter** | Prepares a final record of the work when the run allows it. |
-| **Compactor** | Summarizes conversations to reduce context and support continuity. |
+| **Admin** | Manages team members, assigns projects, and controls PR publication and tracking. |
+| **Subadmin** | Works on assigned projects, manages Dev members, and views commercial context and usage. |
+| **Dev** | Can edit, build, and test assigned projects. |
+| **Finance** | Views CRM, reports, and usage estimates with limited scope; cannot access code or chats. |
 
-**Config** defines global values; project defaults can override them. In chat, you can choose the four execution roles for the next message. Leaving a selector blank keeps default resolution in effect: the UI lets you inspect which model is ultimately selected.
+The backend enforces permissions. Project assignment, GitHub connection, and task mode are separate requirements. A task created in read-only mode keeps that mode until its user explicitly enables write access.
 
-The graph planner also has a project setting, `graph_planner_model`, and a fallback model chain (`planner_fallback`). They are used to prepare the graph and propose subdivisions; this configuration is separate from the planner for a staged turn.
+In **My Account**, each person connects their own GitHub and Google/Gmail accounts. Authenticated operations retain the actor; they do not silently substitute the administrator's account. Reading email is requested, and sending uses a draft that the person reviews and confirms.
 
-![Model configuration by role](docs/images/model-roles.png)
+See [Team Access](docs/TEAM_ACCESS.md) and [My Account](docs/USER_ACCOUNTS.md) to configure identity and understand each role's limits.
 
-For example, you can reserve a more capable model for a difficult implementation and use another to plan or write its record. You can measure this choice with project metrics; separating roles does not by itself promise lower costs or better results.
+## A task with its own branch, diff, and pull request
 
-Vision has three states: **supported**, **unsupported**, and **unmeasured**. Relay distinguishes an endpoint that has been checked from one without evidence yet. Context windows and rates are also configured values; they are not inferred from a model's name.
+**Chat → Registrar PR externo** links a task to a PR created with another tool. The public code separates the responsible person, verified author, declared evidence, checks and independent review by commit. A new head makes previous evidence historical; Relay state does not block GitHub merges. See [the workflow and its scope](docs/EXTERNAL_PRS.en.md).
+
+A Relay task and an external PR can also share a verified issue. Linking it neither declares complete resolution nor enables remote changes: [issue and Projects synchronization](docs/ISSUE_SYNC.en.md) requires an explicit per-project policy, disabled initially. The public demo recreates both workflows with fictional data and no remote requests.
+
+A **Change with PR** conversation can keep its branch and worktree between messages. The request, code, verification, and PR share a task identity.
+
+```mermaid
+flowchart LR
+    Issue["Request / issue"] --> Task["Persistent conversation"]
+    Task --> Branch["Branch + worktree"]
+    Branch --> Changes["Changes and diff"]
+    Changes --> Check["Commit checks"]
+    Check --> Permission["Authorized publication"]
+    Permission --> PR["Pull request"]
+    PR -->|Tracking enabled| Feedback["Review / CI / comments"]
+    Feedback --> Task
+```
+
+Before preparing work, Relay checks Git state and the `develop` base. Later messages reuse the task folder and enter its queue. The diff belongs to that workspace, which may differ from the checkout open in your editor.
+
+**Pause**, **Cancel**, and **Continue** have different effects. Pause stops new continuations and publications; cancel requests that work be interrupted; continue reconciles state and allows work to resume. Files are preserved. An uncertain effect after an interruption needs review before it is retried.
+
+Publishing requires the relevant permissions and checks tied to the commit being sent. A modified tree or different SHA makes previous evidence stale. The PR remains for review; merging and deployment are later decisions.
+
+**Optional tracking** can collect comments, change requests, and CI failures, then correct and update the same PR. It starts disabled and uses iteration, time, and token limits. With no new activity, it does not start another model turn. Details about recovery, permissions, and limits are in [persistent tasks](docs/PERSISTENT_TASKS.md).
+
+## A review that says what it looked at
+
+A PR made by hand or with another tool can be registered in its project and go through an automatic review. The report is tied to the reviewed commit, and it is meant to be trusted both for what it says and for what it admits it does not know:
+
+- **Every finding points to a file and a line** that exist in the change.
+- **It separates what it read from what someone declared.** Checks are read from GitHub; tests a person says they ran appear as a declaration. The reviewer does not run tests.
+- **It does not present a partial reading as complete.** If the change exceeds the limits, contains possible credentials, or lacks evidence, the review is blocked and states the reason.
+- **A new commit makes the previous review historical.**
+
+Review starts disabled: an Admin chooses the model and enables it per project or through a default configuration. It is informative. It does not approve, merge, or block merges in GitHub. See [how review works](docs/EXTERNAL_REVIEW.md) (in Spanish) and [how to register a PR](docs/EXTERNAL_PRS.en.md).
+
+## From a request to a graph that can change as work progresses
+
+Relay has two related workflows. A conversation can execute a request **in stages**; substantial work can be organized as a **task graph** with dependencies.
+
+```mermaid
+flowchart LR
+    Request["Request and project context"] --> Planner["Planner"]
+    Planner --> Execution["Executor + tools"]
+    Execution --> Verification["Verifier"]
+    Verification -->|Complete| Record["Documenter and result"]
+    Verification -->|Work remains| Execution
+    Verification -->|Needs a decision| Person["Human input"]
+    Person -->|Reply and subsequent turn| Execution
+```
+
+The plan guides the executor. The verifier can say the work is complete, more work remains, or a human decision is needed. The result retains information about stages and their errors. Stages are configurable, and some are skipped for trivial requests or interrupted runs.
+
+Model review and repository tests provide different evidence. A favorable verdict does not replace a build or test, and a finished turn does not automatically mean the request was fulfilled.
+
+### Dependencies, parallel work, and task subdivision
+
+![Relay chat and task graph: dependencies, subdivided tasks, and progress](docs/images/workflow-graph.png)
+
+*Relay interface with a fictional scenario. The graph shows dependencies and states; a completed run, a completed task, and a verified result are shown separately.*
+
+A graph retains tasks, criteria, and states. Ready nodes with no conflicts can progress in parallel; others wait for their dependencies. You can inspect each node and its result from chat.
+
+When a task reports that its budget is exhausted with work remaining, autosplit can use partial progress to propose subtasks, save them, and update dependencies. The parent remains in the history. This lets the plan adapt to what the agent finds while working.
+
+Subdivision has limits: in this public version, a parent is split once and its subtasks cannot be split again. If the system cannot continue, it shows the state for human attention. Request, tool, token, time, and continuation budgets still apply. See [long-running work](docs/LONG_RUNNING_WORK.md) for the specific contract.
+
+**Example:** migrating an interface might begin as API, client, and tests. If the client turns out to be too broad, Relay can split it into structure, pages, and integration; tests then wait for the updated dependencies. The person can still see what is done, in progress, or needs attention.
 
 ## A repository the agent can explore with context
 
@@ -121,34 +200,37 @@ The CBM bridge also exposes change-impact queries, paths between symbols, and Cy
 
 For example, you can ask: “find who calls this service, explain the flow, and leave a sequence diagram in the documentation.” The agent combines specific queries with real files. CBM coverage, memory summaries, and document reading are distinct: Relay does not promise universal indexing or that the whole repository is sent to a model.
 
-## From a request to a graph that can change as work progresses
+## Models configurable for each part of the work
 
-Relay has two related workflows. A conversation can execute a request **in stages**; substantial work can be organized as a **task graph** with dependencies.
+Model selection is a configuration choice. In **Models**, you manage the catalog shown in selectors: the `provider:model` specification, display name, endpoint, credential or reference, enabled state, vision capability, context window, and input, output, and cache rates.
 
-```mermaid
-flowchart LR
-    Request["Request and project context"] --> Planner["Planner"]
-    Planner --> Execution["Executor + tools"]
-    Execution --> Verification["Verifier"]
-    Verification -->|Complete| Record["Documenter and result"]
-    Verification -->|Work remains| Execution
-    Verification -->|Needs a decision| Person["Human input"]
-    Person -->|Reply and subsequent turn| Execution
-```
+You can add an OpenAI-compatible endpoint from the catalog. The code also supports OpenAI, Anthropic, MiniMax, NVIDIA, and Ollama; each adapter requires its corresponding service, credentials, and dependencies. Verify compatibility against the endpoint you intend to use. **Test** makes a brief real request to the provider.
 
-The plan guides the executor. The verifier can say the work is complete, more work remains, or a human decision is needed. The result retains information about stages and their errors. Stages are configurable, and some are skipped for trivial requests or interrupted runs.
+The base installation includes the SDK's OpenAI/MCP support. The native Anthropic adapter also requires its optional dependency, which is not included in that base installation.
 
-Model review and repository tests provide different evidence. A favorable verdict does not replace a build or test, and a finished turn does not automatically mean the request was fulfilled.
+![Model catalog and capabilities in the actual interface](docs/images/models.png)
 
-### Dependencies, parallel work, and task subdivision
+*Fictional catalog rendered by the real module. Example values are not provider prices or measurements.*
 
-A graph retains tasks, criteria, and states. Ready nodes with no conflicts can progress in parallel; others wait for their dependencies. You can inspect each node and its result from chat.
+### One model for each responsibility
 
-When a task reports that its budget is exhausted with work remaining, autosplit can use partial progress to propose subtasks, save them, and update dependencies. The parent remains in the history. This lets the plan adapt to what the agent finds while working.
+| Role | Work it performs |
+|---|---|
+| **Planner** | Analyzes the request and proposes steps or a breakdown. |
+| **Executor** | Uses project context and tools to do the work. |
+| **Verifier** | Checks the result against the request and returns a verdict and observations. |
+| **Documenter** | Prepares a final record of the work when the run allows it. |
+| **Compactor** | Summarizes conversations to reduce context and support continuity. |
 
-Subdivision has limits: in this public version, a parent is split once and its subtasks cannot be split again. If the system cannot continue, it shows the state for human attention. Request, tool, token, time, and continuation budgets still apply. See [long-running work](docs/LONG_RUNNING_WORK.md) for the specific contract.
+**Config** defines global values; project defaults can override them. In chat, you can choose the four execution roles for the next message. Leaving a selector blank keeps default resolution in effect: the UI lets you inspect which model is ultimately selected.
 
-**Example:** migrating an interface might begin as API, client, and tests. If the client turns out to be too broad, Relay can split it into structure, pages, and integration; tests then wait for the updated dependencies. The person can still see what is done, in progress, or needs attention.
+The graph planner also has a project setting, `graph_planner_model`, and a fallback model chain (`planner_fallback`). They are used to prepare the graph and propose subdivisions; this configuration is separate from the planner for a staged turn.
+
+![Model configuration by role](docs/images/model-roles.png)
+
+For example, you can reserve a more capable model for a difficult implementation and use another to plan or write its record. You can measure this choice with project metrics; separating roles does not by itself promise lower costs or better results.
+
+Vision has three states: **supported**, **unsupported**, and **unmeasured**. Relay distinguishes an endpoint that has been checked from one without evidence yet. Context windows and rates are also configured values; they are not inferred from a model's name.
 
 ## A workspace for working with results
 
@@ -168,74 +250,6 @@ The workspace lets you keep conversations, data, and tools visible at the same t
 The layout is saved in the browser; history is recovered from the server. Unsent drafts do not survive a page reload. Closing a window does not cancel the server task. Global search finds project and conversation records; searches inside code use repository tools.
 
 More controls and behavior are described in the [workspace guide](docs/UI_WORKSPACE.md).
-
-## A task with its own branch, diff, and pull request
-
-In a version that includes the external PR module, **Chat → Registrar PR externo** links a task to a PR created with another tool. The public code separates the responsible person, verified author, declared evidence, checks and independent review by commit. A new head makes previous evidence historical; Relay state does not block GitHub merges. See [the workflow and its scope](docs/EXTERNAL_PRS.en.md).
-
-A Relay task and an external PR can also share a verified issue. Linking it neither declares complete resolution nor enables remote changes: [issue and Projects synchronization](docs/ISSUE_SYNC.en.md) requires an explicit per-project policy, disabled initially. The public demo recreates both workflows with fictional data and no remote requests.
-
-A **Change with PR** conversation can keep its branch and worktree between messages. The request, code, verification, and PR share a task identity.
-
-```mermaid
-flowchart LR
-    Issue["Request / issue"] --> Task["Persistent conversation"]
-    Task --> Branch["Branch + worktree"]
-    Branch --> Changes["Changes and diff"]
-    Changes --> Check["Commit checks"]
-    Check --> Permission["Authorized publication"]
-    Permission --> PR["Pull request"]
-    PR -->|Tracking enabled| Feedback["Review / CI / comments"]
-    Feedback --> Task
-```
-
-Before preparing work, Relay checks Git state and the `develop` base. Later messages reuse the task folder and enter its queue. The diff belongs to that workspace, which may differ from the checkout open in your editor.
-
-**Pause**, **Cancel**, and **Continue** have different effects. Pause stops new continuations and publications; cancel requests that work be interrupted; continue reconciles state and allows work to resume. Files are preserved. An uncertain effect after an interruption needs review before it is retried.
-
-Publishing requires the relevant permissions and checks tied to the commit being sent. A modified tree or different SHA makes previous evidence stale. The PR remains for review; merging and deployment are later decisions.
-
-**Optional tracking** can collect comments, change requests, and CI failures, then correct and update the same PR. It starts disabled and uses iteration, time, and token limits. With no new activity, it does not start another model turn. Details about recovery, permissions, and limits are in [persistent tasks](docs/PERSISTENT_TASKS.md).
-
-## From client to team and repository
-
-Relay is designed to support the work a company needs to deliver. The **CRM** module reads a snapshot from the configured CRM and lets you associate clients and opportunities with projects. From there, you can reach the repository and its board, issues, and PRs.
-
-![Client, opportunity, and project linked in the CRM panel](docs/images/crm-projects.png)
-
-*Actual panel with fictional company, contact, and opportunity data. CRM reading and links are simulated for this screenshot only.*
-
-```mermaid
-flowchart LR
-    Client["Client"] --> Opportunity["Commercial opportunity"]
-    Opportunity -->|Explicit link| Project["Relay project"]
-    Team["Team and permissions"] --> Project
-    Project --> Repo["Repository / GitHub Projects"]
-    Repo --> Work["Tasks and changes"]
-    Work --> Review["Tests and review"]
-    Review --> Docs["Documentation and continuity"]
-```
-
-**Management** shows GitHub Projects boards, their associated work, and projects awaiting a link. The board view is read-only; manual card moves happen in GitHub. Separately, a task can synchronize its issue state and Projects field only with a reviewed, enabled policy. Commercial context can help prioritize a technical conversation without reconstructing which client or project it belongs to.
-
-The current integration reads companies, opportunities, and contacts from the CRM and stores links locally. Turning an opportunity into a task remains an explicit decision. Client health is built from available tracking and work signals; it does not prove billing, acceptance, or satisfaction.
-
-### Visible and enforced permissions
-
-![Team with roles and explicit project assignments](docs/images/team-access.png)
-
-| Role | Scope |
-|---|---|
-| **Admin** | Manages team members, assigns projects, and controls PR publication and tracking. |
-| **Subadmin** | Works on assigned projects, manages Dev members, and views commercial context and usage. |
-| **Dev** | Can edit, build, and test assigned projects. |
-| **Finance** | Views CRM, reports, and usage estimates with limited scope; cannot access code or chats. |
-
-The backend enforces permissions. Project assignment, GitHub connection, and task mode are separate requirements. A task created in read-only mode keeps that mode until its user explicitly enables write access.
-
-In **My Account**, each person connects their own GitHub and Google/Gmail accounts. Authenticated operations retain the actor; they do not silently substitute the administrator's account. Reading email is requested, and sending uses a draft that the person reviews and confirms.
-
-See [Team Access](docs/TEAM_ACCESS.md) and [My Account](docs/USER_ACCOUNTS.md) to configure identity and understand each role's limits.
 
 ## Tools, skills, and integrations
 
@@ -352,23 +366,37 @@ Assign projects in **Team**, connect accounts in **My Account**, and link boards
 
 ## Why Relay exists and how it evolves
 
-Relay grew out of FourBis's everyday work: keeping context across repositories, delegating execution, following client projects, and preserving evidence of what was delivered. It has evolved alongside model capabilities and the needs of the company and its team.
+Relay grew out of the everyday work of FourBis, a software company with several clients and several repositories at once. The hardest question to answer was not technical: what was promised to each client, where it stands, and who is doing it. The answer was spread across the CRM, the board, GitHub, and each person's memory.
 
-Its pieces are connected around the project. The catalog lets you change models; stages distribute responsibilities; indexing and memory provide context; tasks retain changes; accounts and permissions identify who can act; GitHub remains the place for review.
+Its pieces are connected around the project, and each project can be linked to its client. The catalog lets you change models; stages distribute responsibilities; indexing and memory provide context; tasks retain changes; accounts and permissions identify who can act; GitHub remains the place for review.
 
-That idea guides its evolution: **bring a repository and a team together with AI inside a company's real workflow, from commercial follow-up through execution and documentation**. Each integration has its own requirements and should be checked where it will be used.
+That idea guides its evolution: **follow the whole job, from client to review, with AI working inside a company's real process**. Each integration has its own requirements and should be checked where it will be used.
+
+## What is verified
+
+| State | Evidence and scope |
+|---|---|
+| Implemented in public code | The [capability map](docs/CAPABILITY_MAP.md) links modules, conditions, and limits. Not every integration is configured by default. |
+| Checked in CI | The [`develop` checks](https://github.com/FourBis/4bis.relay-showcase/actions/workflows/checks.yml) have passed since [PR #43](https://github.com/FourBis/4bis.relay-showcase/pull/43), of November 24, 2026, which fixed the failures from the [PR #42](https://github.com/FourBis/4bis.relay-showcase/pull/42) integration. They are focused tests on Windows, with simulated data and providers. |
+| Demonstrated in the browser | The [October 26 review](docs/qa/showcase-verified-status-2026-10-26.md) checked five scenarios of the demo. The sixth, Models and inbox, had static review only. All scenarios use synthetic data, without models, GitHub, or a backend. |
+| Available in an instance | This depends on the installed version, permissions, and configuration. This repository does not establish a connected deployment. |
 
 ## Documentation and evidence
 
 | To learn more | Document |
 |---|---|
+| Register and review a PR | [Register a PR](docs/EXTERNAL_PRS.en.md), [Review](docs/EXTERNAL_REVIEW.md), [Issues and Projects](docs/ISSUE_SYNC.en.md) |
 | Find where each capability is implemented | [Capability map](docs/CAPABILITY_MAP.md) |
 | Install and configure | [Setup](docs/SETUP.md), [HTTP API](docs/API.md) |
 | Use windows, chats, results, and keyboard controls | [Workspace](docs/UI_WORKSPACE.md), [Admin UI](docs/ADMIN_UI.md) |
 | Understand continuity, publication, and subdivision | [Persistent tasks](docs/PERSISTENT_TASKS.md), [Long-running work](docs/LONG_RUNNING_WORK.md) |
 | Manage people and connections | [Team access](docs/TEAM_ACCESS.md), [Personal accounts](docs/USER_ACCOUNTS.md) |
+| Share conversations and recover requests | [Access](docs/CONVERSATION_ACCESS.md), [Drafts and receipts](docs/REQUEST_RECOVERY.md), [Plan recovery](docs/DURABLE_RECOVERY.md) |
+| Query Relay from another MCP client | [Personal MCP](docs/GENERIC_MCP.md): off globally and per project |
+| Know which version is installed | [Local receipts](docs/DEPLOYMENT_RECEIPTS.md): optional, without automatic deployment |
+| Explore without installing | [Demo](docs/DEMO.md): in-memory simulation, without real accounts or services |
 | Understand implementation and limits | [Architecture](docs/ARCHITECTURE.md), [Security](SECURITY.md) |
-| Review tests and screenshot provenance | [Validation](docs/VALIDATION.md), [Reproducible visual tour](docs/qa/readme-tour.md) |
+| Review tests and screenshot provenance | [Validation](docs/VALIDATION.md), [Reproducible visual tour](docs/qa/readme-tour.md), [CI follow-up](docs/qa/ci-followup-2026-11-02.md), [November maintenance](docs/qa/maintenance-2026-11-01.md) |
 
 Screenshots use fictional identities and projects. New configuration and indexing screenshots render the real modules with controlled responses; they demonstrate presentation, not provider calls or actual indexing. The static demo recreates interactions and does not connect to an installation.
 
@@ -379,24 +407,3 @@ The documented installation targets Windows. Validation with simulated providers
 If you try a workflow, an [issue](https://github.com/FourBis/4bis.relay-showcase/issues) with the request, expected result, observed result, and version helps improve Relay. See [CONTRIBUTING.md](CONTRIBUTING.md) for changes.
 
 FourBis · Jeremías Badilla. Code under the [MIT License](LICENSE); see [third-party notices](THIRD_PARTY_NOTICES.md).
-
-The [November 1 maintenance candidate](docs/qa/maintenance-2026-11-01.md)
-records local UI, safety and continuity fixes, exclusions and static review.
-It does not establish publication or deployment; functional and visual
-validation remain pending.
-
-## Features in the parity candidate
-
-The Spanish guides cover [conversation access](docs/CONVERSATION_ACCESS.md),
-[uncertain requests](docs/REQUEST_RECOVERY.md),
-[external PR review](docs/EXTERNAL_REVIEW.md),
-[account archival](docs/TEAM_ACCESS.md),
-[personal MCP consultations](docs/GENERIC_MCP.md),
-[durable recovery](docs/DURABLE_RECOVERY.md),
-[local deployment receipts](docs/DEPLOYMENT_RECEIPTS.md), and the
-[synthetic demo](docs/DEMO.md).
-
-Existing attachments and external PR PNG evidence are separate workflows.
-This batch does not include native image generation or editing, audio/video
-generation, or the later review of that interface. No browser, application,
-provider, or test suite was run for this candidate.
