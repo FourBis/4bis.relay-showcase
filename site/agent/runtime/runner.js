@@ -67,7 +67,7 @@ export function remoteIsInChain(ref, baseOrigin, chain = []) {
 // a check that did not count would let two calls to one partner both ask.
 export function consumeRemoteBudget(composition, targetKey, now = Date.now()) {
   if (!composition) return null;
-  if (now >= composition.deadline) return "the composition deadline was reached";
+  if (timeIsUp(composition, now)) return "the composition deadline was reached";
   if (composition.remoteCalls >= composition.maxRemoteCalls) {
     return `the per-query limit of ${composition.maxRemoteCalls} third-party calls was reached`;
   }
@@ -89,12 +89,19 @@ export function releaseRemoteBudget(composition, targetKey) {
 
 export function consumeAgentBudget(composition, now = Date.now()) {
   if (!composition) return null;
-  if (now >= composition.deadline) return "the 90-second query deadline was reached";
+  if (timeIsUp(composition, now)) return "the 90-second query deadline was reached";
   if (composition.agentCalls >= composition.maxAgentCalls) {
     return `the per-query limit of ${composition.maxAgentCalls} agent invocations was reached`;
   }
   composition.agentCalls += 1;
   return null;
+}
+
+// Whether a message's 90 seconds are up for a call that would start now. The message's
+// clock answers when it has one, so a call that starts while the visitor has a dialog
+// open is not skipped as late, as a model call running then is not stopped.
+function timeIsUp(composition, now) {
+  return composition.clock ? composition.clock.isUp(now) : now >= composition.deadline;
 }
 
 // What the visitor reads when a message's 90 seconds run out before its agents finish.
@@ -111,29 +118,43 @@ export class DeadlineClock {
     this.controller = new AbortController();
     this.signal = this.controller.signal;
     this.timer = null;
+    this.pausedAt = null;
     this.ended = false;
     this.resume();
   }
 
   // Run the clock to the deadline, or abort the signal if the deadline has passed.
   resume() {
-    this.pause();
+    this.stopTimer();
+    this.pausedAt = null;
     if (this.ended || this.signal.aborted) return;
     const left = this.composition.deadline - Date.now();
     if (left > 0) this.timer = setTimeout(() => this.resume(), left);
     else this.controller.abort(new DOMException(OUT_OF_TIME, "TimeoutError"));
   }
 
-  // Stop the clock, as while the visitor has a dialog open.
+  // Stop the clock, as while the visitor has a dialog open. Its time stands where it
+  // stopped until it resumes.
   pause() {
-    clearTimeout(this.timer);
-    this.timer = null;
+    this.stopTimer();
+    if (this.pausedAt === null) this.pausedAt = Date.now();
+  }
+
+  // Whether the message's 90 seconds are up at `now` by this clock: at once when it has
+  // stopped the message's calls, and by the time it stopped at while it is paused.
+  isUp(now = Date.now()) {
+    return this.signal.aborted || (this.pausedAt ?? now) >= this.composition.deadline;
   }
 
   // The message is done. Stop for good, so no timer outlives it.
   end() {
     this.ended = true;
-    this.pause();
+    this.stopTimer();
+  }
+
+  stopTimer() {
+    clearTimeout(this.timer);
+    this.timer = null;
   }
 }
 
