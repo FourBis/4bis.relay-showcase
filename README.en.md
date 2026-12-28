@@ -1,15 +1,15 @@
 # FourBis Relay
 
-Conversation sharing, request recovery, optional external PR review, and
-personal MCP consultations were integrated into `develop` through
-[PR #42](https://github.com/FourBis/4bis.relay-showcase/pull/42), including
-[#41](https://github.com/FourBis/4bis.relay-showcase/pull/41). The integration CI
-failed; this branch prepares its correction. See the
-[validation status](docs/qa/ci-followup-2026-11-02.md) before treating it as
-verified functionality. The published demo uses synthetic data and does not
-validate the server or a connected installation.
+**[Ask Relay](https://fourbis.github.io/4bis.relay-showcase/agent/)** from your browser: two agents run in
+your tab with your own model key and, with your permission, consult a public Relay server
+that reads this repository and cannot change it. The site follows the
+[open agentic web](https://github.com/cognizant-ai-labs/agentic-web) specification; its
+code is in [`site/agent/`](site/agent/).
 
-[Español](README.md) · **English** · [Interactive demo](https://fourbis.github.io/4bis.relay-showcase/) · [Setup](docs/SETUP.md)
+Relay is experimental. CI on `develop` has passed since PR #43; the
+[validation status](docs/VALIDATION.md) says what has been checked and what has not.
+
+[Español](README.md) · **English** · [Assistant](https://fourbis.github.io/4bis.relay-showcase/agent/) · [Interactive demo](https://fourbis.github.io/4bis.relay-showcase/) · [Setup](docs/SETUP.md)
 
 ## Your team, repositories, and AI working on the same project
 
