@@ -56,7 +56,13 @@ Edited files. Each one has a line near its top saying that it was changed:
   front-agent model, and passes this site's step limit, so a partner network cannot choose
   what the visitor pays for. Time the visitor spends on a consent card, the confirmation
   dialog or the link prompt does not count against the message's 90 seconds, and they
-  are shown one at a time.
+  are shown one at a time. `engine.js` treats an `onConsent` answer other than "allow",
+  "always" or "decline", including no answer, as "decline", and logs a warning.
+  A link the visitor types into a link slot, or one saved from an earlier visit, must pass
+  the published `peer_policy` of the network that asks for it before the runtime contacts
+  that site, and it no longer allows its origin for the rest of the page. A saved link
+  the policy refuses is removed, so the next message asks for a link again. A link the
+  publisher binds in `links.json` works as before.
 - `cruse.js` accepts CRUSE replies without code fences and merges forms from several
   agents into one. It also tells agents about the `render_cruse` tool.
 - `ui.js` shows a time picker for `format: "time"` fields and option labels from
@@ -159,10 +165,12 @@ Edited files. Each one has a line near its top saying that it was changed:
 - `engine.js` and `runner.js` hold every model call to the message's 90 seconds, on this
   site and in a partner network (`DeadlineClock`). A call still running when they pass is
   stopped, one that would start after them fails at once, and the message fails with the
-  reason. The clock stops while the visitor has a dialog open. An agent whose model calls
-  tools on every step until its steps run out fails, instead of giving an empty answer. The
-  LangChain runner (`?runner=langchain`) still gives the empty answer: its loop is in the
-  prebuilt `generated/agent-runner.bundle.js`.
+  reason. The clock stops while the visitor has a dialog open. The checks that skip an
+  agent or partner call that would start after the 90 seconds ask the same clock, so a
+  call that starts while a dialog is open is not skipped as late. An agent whose model
+  calls tools on every step until its steps run out fails, instead of giving an empty
+  answer. The LangChain runner (`?runner=langchain`) still gives the empty answer: its
+  loop is in the prebuilt `generated/agent-runner.bundle.js`.
 
 Private context. A value such as a booking code can go to the visitor without any model
 seeing it, as neuro-san's sly_data does. No model request ever holds sly_data.

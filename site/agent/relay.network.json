@@ -4,7 +4,7 @@
     "sample_queries": [
       "What is FourBis Relay and what does it do?",
       "Which projects can I ask Relay about in this demo?",
-      "In the demo project, where are pull request reviews started, and what checks run before a review is posted?",
+      "In Relay's server code, where do pull request reviews start, and what is checked before one is posted?",
       "Open a pull request that fixes the README typo."
     ]
   },

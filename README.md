@@ -1,6 +1,14 @@
 # FourBis Relay
 
-**Español** · [English](README.en.md) · [Demo interactiva](https://fourbis.github.io/4bis.relay-showcase/) · [Instalación](docs/SETUP.md)
+**Español** · [English](README.en.md) · [Asistente](https://fourbis.github.io/4bis.relay-showcase/agent/) · [Demo interactiva](https://fourbis.github.io/4bis.relay-showcase/) · [Instalación](docs/SETUP.md)
+
+**Del cliente a la revisión del código, en un solo lugar.**
+
+**[Pregúntale a Relay](https://fourbis.github.io/4bis.relay-showcase/agent/)** desde el navegador: dos
+agentes corren en tu pestaña con tu propia clave de modelo y, con tu permiso, consultan
+a un servidor público de Relay que lee este repositorio sin poder cambiarlo. El sitio
+sigue la especificación [open agentic web](https://github.com/cognizant-ai-labs/agentic-web)
+y su código está en [`site/agent/`](site/agent/).
 
 ## Qué le prometiste a cada cliente y en qué va
 
@@ -34,7 +42,7 @@ Está pensado para empresas pequeñas de software que atienden a varios clientes
 
 El panel del cliente llega hoy hasta el tablero y los conteos de issues y PR abiertas. El detalle de un PR y su revisión se abre desde **Proyectos → PR**. Relay lee el CRM sin escribir en él, y los vínculos entre cliente, oportunidad y proyecto los decide una persona.
 
-Relay es experimental y se instala de forma local. La [demo pública](https://fourbis.github.io/4bis.relay-showcase/) recrea parte del recorrido en el navegador con datos sintéticos: no llama a modelos ni ejecuta herramientas. Antes de usarlo, revisa [qué está comprobado](#qué-está-comprobado).
+Relay es experimental y se instala de forma local. La [demo pública](https://fourbis.github.io/4bis.relay-showcase/) recrea parte del recorrido en el navegador con datos sintéticos: no llama a modelos ni ejecuta herramientas. Antes de usarlo, revisa [qué está comprobado](#qué-está-comprobado) y el [estado de validación](docs/VALIDATION.md).
 
 ## Terminado no es lo mismo que cumplido
 
