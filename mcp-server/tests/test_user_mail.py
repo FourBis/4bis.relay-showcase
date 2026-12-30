@@ -239,9 +239,10 @@ class TestUserMail(unittest.IsolatedAsyncioTestCase):
 
     async def test_concurrent_duplicate_only_claims_one_send(self):
         calls = []
+        release = asyncio.Event()
         async def handler(*args, **kwargs):
             calls.append(1)
-            await asyncio.sleep(0.05)
+            await release.wait()
             return _Response({"id": "sent-1"})
         self._mock_google(handler)
         request = {"request_id": "e4f63d75-97ba-44fa-971d-d45281da0340",
@@ -250,8 +251,22 @@ class TestUserMail(unittest.IsolatedAsyncioTestCase):
             return await self.client.post(
                 "/admin/api/account/gmail/send", json=request,
                 headers=self._headers())
-        responses = await asyncio.gather(send(), send())
+        # Google no contesta hasta que el duplicado recibe su respuesta: así ambos
+        # pedidos se cruzan siempre, sin depender de la velocidad del equipo.
+        sends = [asyncio.create_task(send()) for _ in range(2)]
+        try:
+            done, _ = await asyncio.wait(
+                sends, timeout=30, return_when=asyncio.FIRST_COMPLETED)
+            self.assertEqual([task.result().status for task in done], [409])
+        finally:
+            release.set()
+            responses = await asyncio.gather(*sends)
         self.assertEqual(sorted(response.status for response in responses), [200, 409])
+        self.assertEqual(len(calls), 1)
+        # Un duplicado que llega después recibe el mismo resultado, sin otro envío.
+        late = await send()
+        self.assertEqual(late.status, 200)
+        self.assertTrue((await late.json())["replayed"])
         self.assertEqual(len(calls), 1)
 
     async def _timeout(self):
