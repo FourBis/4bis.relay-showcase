@@ -1,6 +1,23 @@
 # Validación de la versión de portafolio
 
-## Seguimiento de CI del 2 de noviembre de 2026
+## Estado del CI al 30 de diciembre de 2026
+
+Los [checks de `develop`](https://github.com/FourBis/4bis.relay-showcase/actions/runs/52527081942)
+pasan en `a561598a8ffaecd82085734152d052925e9a2979`: 1.151 casos en la tanda
+principal, con 1 omitido, y 350, 30, 415 y 142 en las etapas siguientes. Son
+pruebas enfocadas en Windows, con datos y proveedores simulados. No acreditan una
+instalación real, un modelo ni un proveedor externo.
+
+Durante el PR [#51](https://github.com/FourBis/4bis.relay-showcase/pull/51) fallaron
+dos pruebas que dependían de la velocidad del runner, no de un cambio en el producto:
+
+- **Turnos en cola:** daba 2 segundos al segundo turno. Con consultas demoradas a
+  propósito se reproduce el mismo fallo; el tope ahora solo detecta un bloqueo.
+- **Envío duplicado de correo:** suponía que dos pedidos siempre se cruzaban. Ahora
+  la prueba fuerza el cruce y cubre también el duplicado que llega después. En los
+  dos casos se envía un solo correo.
+
+## Histórico: seguimiento de CI del 2 de noviembre de 2026
 
 Los PR [#41](https://github.com/FourBis/4bis.relay-showcase/pull/41) y
 [#42](https://github.com/FourBis/4bis.relay-showcase/pull/42) figuran integrados
@@ -8,7 +25,8 @@ en `develop` en `7e55b75f1fb3be56370923a4ce2b82999c5c9fbb`. El CI de ese commit
 falló: 75 casos fallidos, 1.051 aprobados y 8 errores en la primera tanda;
 las etapas siguientes quedaron omitidas. El despliegue automático de la demo
 terminó, pero no valida el backend. El [seguimiento](qa/ci-followup-2026-11-02.md)
-describe la corrección preparada y la evidencia pendiente.
+describe la corrección preparada en ese momento. El CI volvió a pasar con el PR
+[#43](https://github.com/FourBis/4bis.relay-showcase/pull/43), del 24 de noviembre.
 
 Las cifras y límites de las secciones históricas de abajo pertenecen a sus
 respectivas versiones; no son una afirmación de CI verde para esta rama.

@@ -541,6 +541,9 @@ async def test_managed_turns_queue_fifo_and_closing_view_preserves_work(app, db,
     release = [asyncio.Event(), asyncio.Event()]
     started = []
     admitted_views = []
+    # Tope para que un bloqueo real falle, no una medida de rendimiento: cada
+    # turno hace decenas de consultas y un runner cargado pasaba de 2 s.
+    limit = 30
 
     async def run(**kw):
         # Exercise the real admission gate; the worker body remains simulated.
@@ -560,7 +563,7 @@ async def test_managed_turns_queue_fifo_and_closing_view_preserves_work(app, db,
     assert first.status == 202
     first_id = json.loads(first.text)["id"]
     try:
-        await asyncio.wait_for(entered[0].wait(), 2)
+        await asyncio.wait_for(entered[0].wait(), limit)
         replay = await server.experts_run(request(app, body))
         assert replay.status == 202 and json.loads(replay.text)["id"] == first_id
         conflict = await server.experts_run(request(app, {**body, "user": "pedido distinto"}))
@@ -579,7 +582,7 @@ async def test_managed_turns_queue_fifo_and_closing_view_preserves_work(app, db,
         assert (await db.get_conversation(conv))["status"] == "closed"
         assert [e["state"] for e in await db.list_conversation_events(conv)] == ["processing", "pending"]
         release[0].set()
-        await asyncio.wait_for(entered[1].wait(), 2)
+        await asyncio.wait_for(entered[1].wait(), limit)
         assert started == [first_id, second_id]
         assert admitted_views == ["open", "closed"]
         assert (await db.get_chat(first_id))["status"] == "ok"
@@ -588,7 +591,7 @@ async def test_managed_turns_queue_fifo_and_closing_view_preserves_work(app, db,
         tasks = list(app[server.BG_TASKS_KEY])
         for gate in release:
             gate.set()
-        await asyncio.wait_for(asyncio.gather(*tasks), 2)
+        await asyncio.wait_for(asyncio.gather(*tasks), limit)
     assert [event["state"] for event in await db.list_conversation_events(conv)] == ["applied", "applied"]
     assert [chat["status"] for chat in await db.run("SELECT status FROM chats")] == ["ok", "ok"]
     assert not coordination.busy(db, await db.get_project("demo"))
